@@ -240,6 +240,14 @@ export async function POST(request: Request) {
 
         delivery_state,
 
+        is_gift,
+
+        gift_recipient_name,
+
+        gift_recipient_phone,
+
+        gift_message,
+
         subtotal,
 
         delivery_fee,
@@ -701,6 +709,10 @@ export async function POST(request: Request) {
             deliveryAddress: order.delivery_address,
             deliveryCity: order.delivery_city,
             deliveryState: order.delivery_state,
+            isGift: Boolean(order.is_gift),
+            giftRecipientName: order.gift_recipient_name,
+            giftRecipientPhone: order.gift_recipient_phone,
+            giftMessage: order.gift_message,
             subtotal: Number(order.subtotal),
             deliveryFee: Number(order.delivery_fee),
             totalAmount: Number(order.total_amount),
@@ -1056,6 +1068,10 @@ if (order.order_status === "pending") {
         deliveryAddress: order.delivery_address,
         deliveryCity: order.delivery_city,
         deliveryState: order.delivery_state,
+        isGift: Boolean(order.is_gift),
+        giftRecipientName: order.gift_recipient_name,
+        giftRecipientPhone: order.gift_recipient_phone,
+        giftMessage: order.gift_message,
         subtotal: Number(order.subtotal),
         deliveryFee: Number(order.delivery_fee),
         totalAmount: Number(order.total_amount),
@@ -1102,6 +1118,8 @@ if (order.order_status === "pending") {
           customerName: order.customer_name,
 
           customerEmail: order.customer_email,
+
+          isGift: Boolean(order.is_gift),
 
           subtotal: Number(order.subtotal),
 

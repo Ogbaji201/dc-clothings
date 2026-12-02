@@ -34,6 +34,10 @@ type OrderConfirmationData = {
 
   idempotencyKey: string;
 
+  // Indicates that this order was placed as a gift.
+  // Recipient details are intentionally not included in the purchaser email.
+  isGift?: boolean;
+
 };
 
 function escapeHtml(value: string | number | null | undefined): string {
@@ -306,6 +310,11 @@ export async function sendOrderConfirmationEmail(
                   We've received your payment and your
 
                   order has been confirmed.
+                  ${
+                    order.isGift
+                      ? " This order has been marked as a gift. Recipient details are not included in this confirmation email."
+                      : ""
+                  }
 
                 </p>
 
