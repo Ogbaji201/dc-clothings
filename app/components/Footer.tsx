@@ -102,6 +102,10 @@ export default function Footer() {
               Custom Orders
             </a>
 
+            <a href="/gift-person">
+              Gift a Person / Gift Package
+            </a>
+
             <a href="/delivery">
               Delivery
             </a>

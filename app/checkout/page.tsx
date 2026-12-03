@@ -12,7 +12,10 @@
       items,
       subtotal,
       fulfillmentMethod,
+      orderType,
     } = useCart();
+
+    const isGift = orderType === "gift";
 
     const [formData, setFormData] = useState({
       fullName: "",
@@ -23,8 +26,6 @@
       city: "",
       address: "",
     });
-
-    const [isGift, setIsGift] = useState(false);
 
     const [giftData, setGiftData] = useState({
       recipientName: "",
@@ -56,7 +57,7 @@
       }));
     }
 
-      function handleGiftChange(
+    function handleGiftChange(
       event: React.ChangeEvent<
         HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
       >
@@ -178,8 +179,9 @@
             </h1>
 
             <p>
-              Complete your details below and we'll prepare
-              your order for payment.
+              {isGift
+                ? "Complete your details and the recipient's information to arrange your gift."
+                : "Complete your details below and we'll prepare your order for payment."}
             </p>
           </section>
 
@@ -275,39 +277,44 @@
               </div>
 
 
-              {/* GIFT ORDER OPTION */}
+              {/* AUTOMATIC GIFT ORDER NOTICE */}
 
-              <div className="checkout-form-section">
-                <label
-                  htmlFor="isGift"
+              {isGift && (
+                <div
+                  className="checkout-form-section"
                   style={{
-                    display: "flex",
-                    alignItems: "flex-start",
-                    gap: "12px",
-                    cursor: "pointer",
-                    padding: "16px 18px",
+                    padding: "18px 20px",
                     border: "1px solid #dedbd5",
                     borderRadius: "8px",
-                    background: isGift ? "#faf9f6" : "#fff",
+                    background: "#faf9f6",
                   }}
                 >
-                  <input
-                    id="isGift"
-                    type="checkbox"
-                    checked={isGift}
-                    onChange={(event) => setIsGift(event.target.checked)}
-                    style={{ marginTop: "4px" }}
-                  />
-                  <span>
-                    <strong style={{ display: "block", color: "#321b14" }}>
-                      This order is a gift
-                    </strong>
-                    <span style={{ display: "block", marginTop: "4px", color: "#777", fontSize: "13px", lineHeight: 1.6 }}>
-                      Send this order to someone else. Your details will remain the purchaser and payment contact.
-                    </span>
-                  </span>
-                </label>
-              </div>
+                  <strong
+                    style={{
+                      display: "block",
+                      color: "#321b14",
+                      fontSize: "16px",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    <span style={{ marginRight: "8px" }}>🎁</span>
+                    This is a Gift Order
+                  </strong>
+
+                  <p
+                    style={{
+                      margin: 0,
+                      color: "#777",
+                      fontSize: "13px",
+                      lineHeight: 1.7,
+                    }}
+                  >
+                    You're sending these items to someone special.
+                    Please provide the recipient's details below.
+                    Your details will remain the purchaser and payment contact.
+                  </p>
+                </div>
+              )}
 
               {isGift && (
                 <div className="checkout-form-section">

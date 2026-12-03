@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import Header from "../components/Header";
-import ShopProductGrid from "../components/ShopProductGrid";
+import StandardProductGrid from "../components/StandardProductGrid";
 import Footer from "../components/Footer";
 
 export default async function ShopPage() {
@@ -46,15 +46,8 @@ export default async function ShopPage() {
       <Header />
 
       <main className="shop-page">
-
-        {/* =================================
-            SHOP HERO
-        ================================= */}
-
         <section className="shop-hero">
-
           <div className="shop-hero-content">
-
             <p className="shop-eyebrow">
               DC CLOTHINGS
             </p>
@@ -71,23 +64,14 @@ export default async function ShopPage() {
               timeless clothing, made in
               Nigeria.
             </p>
-
           </div>
-
         </section>
-
-        {/* =================================
-            PRODUCTS
-        ================================= */}
 
         <section className="shop-products-section">
-
-          <ShopProductGrid
+          <StandardProductGrid
             products={products ?? []}
           />
-
         </section>
-
       </main>
 
       <Footer />
