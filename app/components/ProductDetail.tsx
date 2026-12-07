@@ -2,6 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useCart } from "../context/CartContext";
+import {
+  PROMOTION,
+  isPromotionActive,
+  getDiscountedPrice,
+} from "@/lib/promotions";
 
 type ProductImage = {
   id: string;
@@ -112,8 +117,15 @@ export default function ProductDetail({
    */
 
   const displayPrice =
-    selectedVariant?.price ??
-    product.base_price;
+    Number(selectedVariant?.price ?? product.base_price);
+
+  const promotionActive = isPromotionActive();
+
+  const finalPrice = promotionActive
+    ? getDiscountedPrice(displayPrice)
+    : displayPrice;
+
+  const discountAmount = displayPrice - finalPrice;
 
   /*
    * ==========================================
@@ -233,6 +245,7 @@ export default function ProductDetail({
       variantId: selectedVariant.id,
       name: product.name,
       slug: product.slug,
+      // price: Number(finalPrice),
       price: Number(displayPrice),
       quantity,
       size: selectedSize,
@@ -316,12 +329,28 @@ export default function ProductDetail({
 
         <h1>{product.name}</h1>
 
-        <p className="product-detail-price">
-          ₦
-          {Number(
-            displayPrice
-          ).toLocaleString()}
-        </p>
+        <div className="product-detail-pricing">
+          {promotionActive && (
+            <>
+              <span className="product-detail-original-price">
+                ₦{displayPrice.toLocaleString("en-NG")}
+              </span>
+              <span className="product-detail-sale-badge">
+                {PROMOTION.discountPercentage}% OFF
+              </span>
+            </>
+          )}
+
+          <p className="product-detail-price">
+            ₦{finalPrice.toLocaleString("en-NG")}
+          </p>
+
+          {promotionActive && (
+            <span className="product-detail-savings">
+              You save ₦{discountAmount.toLocaleString("en-NG")}
+            </span>
+          )}
+        </div>
 
         {product.description && (
           <p className="product-detail-description">

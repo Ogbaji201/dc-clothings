@@ -1,6 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PROMOTION, isPromotionActive } from "@/lib/promotions";
 
 type CartItem = {
   productId: string;
@@ -258,7 +259,11 @@ export async function POST(request: Request) {
     // 7. VERIFY CART ITEMS AND STOCK
     // ==================================================
 
-    let subtotal = 0;
+    // Keep one promotion decision for the entire order so every line item
+    // receives the same promotion status, even near the expiry boundary.
+    const promotionActive = isPromotionActive();
+    let subtotal = 0; // Original merchandise subtotal before discount.
+    let discountAmount = 0;
     const verifiedItems = [];
 
     for (const item of cartItems) {
@@ -358,13 +363,34 @@ export async function POST(request: Request) {
       // USE DATABASE PRICE
       // -----------------------------------------------
 
-      const actualPrice = Number(
+      const originalUnitPrice = Number(
         variant.price ?? product.base_price
       );
 
-      const itemTotal = actualPrice * item.quantity;
+      if (
+        !Number.isFinite(originalUnitPrice) ||
+        originalUnitPrice < 0
+      ) {
+        return NextResponse.json(
+          { error: `The price for ${product.name} is invalid.` },
+          { status: 400 }
+        );
+      }
 
-      subtotal += itemTotal;
+      // Match the client-side per-unit rounding exactly.
+      const chargedUnitPrice = promotionActive
+        ? Math.round(
+            originalUnitPrice *
+              (1 - PROMOTION.discountPercentage / 100)
+          )
+        : originalUnitPrice;
+
+      const originalItemTotal = originalUnitPrice * item.quantity;
+      const itemTotal = chargedUnitPrice * item.quantity;
+      const itemDiscount = originalItemTotal - itemTotal;
+
+      subtotal += originalItemTotal;
+      discountAmount += itemDiscount;
 
       verifiedItems.push({
         product_id: product.id,
@@ -373,8 +399,11 @@ export async function POST(request: Request) {
         size: item.size,
         color: item.color,
         quantity: item.quantity,
-        unit_price: actualPrice,
+        // unit_price and total_price represent the amount actually charged.
+        unit_price: chargedUnitPrice,
         total_price: itemTotal,
+        original_unit_price: originalUnitPrice,
+        discount_amount: itemDiscount,
       });
     }
 
@@ -385,7 +414,7 @@ export async function POST(request: Request) {
     // This will be replaced with location-based
     // delivery calculation later.
 
-    const totalAmount = subtotal;
+    const totalAmount = subtotal - discountAmount;
 
     // ==================================================
     // 9. FIND EXISTING CUSTOMER
@@ -495,7 +524,13 @@ export async function POST(request: Request) {
         gift_recipient_phone: giftRecipientPhone,
         gift_message: giftMessage,
 
+        // subtotal is the original price; total_amount is the amount charged.
         subtotal,
+        discount_amount: discountAmount,
+        promotion_name: promotionActive ? PROMOTION.name : null,
+        discount_percentage: promotionActive
+          ? PROMOTION.discountPercentage
+          : 0,
         total_amount: totalAmount,
         order_status: "pending",
         payment_status: "pending",
@@ -526,6 +561,8 @@ export async function POST(request: Request) {
       quantity: item.quantity,
       unit_price: item.unit_price,
       total_price: item.total_price,
+      original_unit_price: item.original_unit_price,
+      discount_amount: item.discount_amount,
     }));
 
     const { error: orderItemsError } = await supabase
@@ -675,7 +712,14 @@ export async function POST(request: Request) {
       orderId: order.id,
       orderNumber: order.order_number,
       subtotal,
+      discountAmount,
       totalAmount,
+      promotion: promotionActive
+        ? {
+            name: PROMOTION.name,
+            discountPercentage: PROMOTION.discountPercentage,
+          }
+        : null,
       paymentReference: paystackData.data.reference,
       authorizationUrl: paystackData.data.authorization_url,
     });

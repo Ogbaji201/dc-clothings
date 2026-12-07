@@ -13038,3 +13038,200 @@ input {
     grid-template-columns: 1fr;
   }
 }
+
+/* DC CLOTHINGS PROMOTION */
+
+.product-sale-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  background: #a52a2a;
+  color: #ffffff;
+  padding: 7px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border-radius: 3px;
+}
+
+.product-image-wrapper {
+  position: relative;
+}
+
+.product-price-container {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.product-original-price {
+  color: #888888;
+  font-size: 13px;
+  text-decoration: line-through;
+}
+
+.product-details .product-discounted-price {
+  color: #a52a2a;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.product-detail-pricing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 20px;
+}
+
+.product-detail-original-price {
+  color: #888;
+  font-size: 15px;
+  text-decoration: line-through;
+}
+
+.product-detail-sale-badge {
+  background: #a52a2a;
+  color: #fff;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 3px;
+}
+
+.product-detail-pricing .product-detail-price {
+  flex-basis: 100%;
+  margin: 0;
+  color: #a52a2a;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.product-detail-savings {
+  flex-basis: 100%;
+  color: #27834a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* CART PROMOTION */
+
+.cart-promotion-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  background: #faf1ed;
+  color: #71352b;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.cart-promotion-banner strong {
+  font-weight: 800;
+}
+
+.cart-item-pricing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.cart-original-price {
+  color: #888;
+  font-size: 13px;
+  text-decoration: line-through;
+}
+
+.cart-discount-badge {
+  padding: 4px 7px;
+  background: #a52a2a;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 3px;
+}
+
+.cart-item-pricing .cart-discounted-price {
+  color: #a52a2a;
+}
+
+.cart-item-saving {
+  color: #27834a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cart-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.cart-discount-row {
+  color: #27834a;
+}
+
+.cart-summary-divider {
+  height: 1px;
+  background: #e7e2dc;
+  margin: 14px 0;
+}
+
+.cart-summary-row.cart-final-total {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.cart-total-saving {
+  margin-top: 12px;
+  color: #27834a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .cart-item-pricing {
+    margin-top: 12px;
+  }
+
+  .cart-sidebar {
+    width: 100%;
+  }
+}
+
+.checkout-promotion-notice {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: #faf1ed;
+  color: #71352b;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.checkout-item-pricing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.checkout-item-original-price {
+  color: #888;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+
+.checkout-item-discounted-price {
+  color: #a52a2a;
+}
+
+.checkout-promotion-line {
+  color: #27834a;
+}
