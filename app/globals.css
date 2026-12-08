@@ -13235,3 +13235,46 @@ input {
 .checkout-promotion-line {
   color: #27834a;
 }
+/* Checkout: Order summary heading and Edit Cart link */
+.checkout-summary-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.checkout-summary-heading-row h2 {
+  margin: 0;
+}
+
+.checkout-edit-cart-link {
+  color: #a52a2a;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.checkout-edit-cart-link:hover {
+  text-decoration: underline;
+}
+
+.checkout-edit-cart-link:focus-visible {
+  outline: 2px solid #a52a2a;
+  outline-offset: 4px;
+}
+/* Edit size / colour link on cart items */
+.cart-edit-options {
+  display: inline-block;
+  margin-top: 10px;
+  color: #8b1e1e;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cart-edit-options:hover {
+  color: #5f1212;
+}

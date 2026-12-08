@@ -2,7 +2,7 @@
 
   "use client";
 
-  import { FormEvent, useState } from "react";
+  import { FormEvent, useEffect, useState } from "react";
   import Header from "../components/Header";
   import Footer from "../components/Footer";
   import { useCart } from "../context/CartContext";
@@ -39,6 +39,44 @@
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+    const [checkoutDetailsRestored, setCheckoutDetailsRestored] = useState(false);
+
+    // Restore checkout details when the customer returns from the cart.
+    useEffect(() => {
+      try {
+        const savedDetails = sessionStorage.getItem("dcc-checkout-details");
+
+        if (savedDetails) {
+          const parsed = JSON.parse(savedDetails);
+
+          if (parsed?.formData) {
+            setFormData((current) => ({ ...current, ...parsed.formData }));
+          }
+
+          if (parsed?.giftData) {
+            setGiftData((current) => ({ ...current, ...parsed.giftData }));
+          }
+        }
+      } catch (error) {
+        console.error("Unable to restore checkout details:", error);
+      } finally {
+        setCheckoutDetailsRestored(true);
+      }
+    }, []);
+
+    // Save purchaser and gift-recipient details during this browser tab session.
+    useEffect(() => {
+      if (!checkoutDetailsRestored) return;
+
+      try {
+        sessionStorage.setItem(
+          "dcc-checkout-details",
+          JSON.stringify({ formData, giftData })
+        );
+      } catch (error) {
+        console.error("Unable to save checkout details:", error);
+      }
+    }, [formData, giftData, checkoutDetailsRestored]);
 
     // PRODUCT TOTAL - DELIVERY CHARGES ARE HANDLED SEPARATELY
     const total = subtotal;
@@ -643,9 +681,19 @@
                   YOUR ORDER
                 </p>
 
-                <h2>
-                  Order Summary
-                </h2>
+                <div className="checkout-summary-heading-row">
+                  <h2>
+                    Order Summary
+                  </h2>
+
+                  <a
+                    href="/cart"
+                    className="checkout-edit-cart-link"
+                    aria-label="Edit your shopping cart"
+                  >
+                    ← Edit Cart
+                  </a>
+                </div>
 
                 {/* FULFILMENT METHOD */}
 

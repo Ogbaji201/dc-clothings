@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useCart } from "../context/CartContext";
 import {
   PROMOTION,
@@ -41,7 +42,25 @@ export default function ProductDetail({
 }: {
   product: Product;
 }) {
-  const { addToCart } = useCart();
+  const {
+    addToCart,
+    items: cartItems,
+    replaceCartItem,
+    isLoaded,
+  } = useCart();
+
+  const router = useRouter();
+  const [editingCartItemId, setEditingCartItemId] =
+    useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setEditingCartItemId(params.get("editCartItem"));
+  }, []);
+
+  const editingCartItem = editingCartItemId
+    ? cartItems.find((item) => item.cartItemId === editingCartItemId)
+    : undefined;
 
   const images = product.product_images ?? [];
   const variants = product.product_variants ?? [];
@@ -111,6 +130,27 @@ export default function ProductDetail({
   );
 
   /*
+   * When arriving from the cart, restore the item's current options
+   * and quantity after the cart has loaded from local storage.
+   */
+  useEffect(() => {
+    if (!editingCartItemId || !isLoaded) return;
+
+    if (!editingCartItem || editingCartItem.productId !== product.id) {
+      return;
+    }
+
+    setSelectedColor(editingCartItem.color || null);
+    setSelectedSize(editingCartItem.size || null);
+    setQuantity(editingCartItem.quantity);
+  }, [
+    editingCartItemId,
+    editingCartItem?.cartItemId,
+    isLoaded,
+    product.id,
+  ]);
+
+  /*
    * ==========================================
    * DISPLAY PRICE
    * ==========================================
@@ -147,16 +187,6 @@ export default function ProductDetail({
       : Number(
           product.stock_quantity ?? 0
         );
-
-  /*
-   * ==========================================
-   * RESET QUANTITY WHEN SELECTION CHANGES
-   * ==========================================
-   */
-
-  useEffect(() => {
-    setQuantity(1);
-  }, [selectedColor, selectedSize]);
 
   /*
    * ==========================================
@@ -234,29 +264,37 @@ export default function ProductDetail({
     }
 
     const primaryImage =
-      images.find(
-        (image) => image.is_primary
-      ) || images[0];
+      images.find((image) => image.is_primary) || images[0];
 
-    addToCart({
-      cartItemId:
-        `${product.id}-${selectedVariant.id}`,
+    const cartItem = {
+      cartItemId: `${product.id}-${selectedVariant.id}`,
       productId: product.id,
       variantId: selectedVariant.id,
       name: product.name,
       slug: product.slug,
-      // price: Number(finalPrice),
+      // Keep the original price; CartContext applies the promotion once.
       price: Number(displayPrice),
       quantity,
       size: selectedSize,
       color: selectedColor,
-      imageUrl:
-        primaryImage?.image_url,
-    });
+      imageUrl: primaryImage?.image_url,
+    };
 
-    alert(
-      `${product.name} has been added to your cart.`
-    );
+    if (editingCartItemId) {
+      if (!editingCartItem || editingCartItem.productId !== product.id) {
+        alert("This cart item could not be found. Please return to your cart and try again.");
+        router.push("/cart");
+        return;
+      }
+
+      replaceCartItem(editingCartItemId, cartItem);
+      alert(`${product.name} has been updated in your cart.`);
+      router.push("/cart");
+      return;
+    }
+
+    addToCart(cartItem);
+    alert(`${product.name} has been added to your cart.`);
   }
 
   return (
@@ -386,6 +424,7 @@ export default function ProductDetail({
                   }
                   onClick={() => {
                     setSelectedColor(color);
+                    setQuantity(1);
                   }}
                 >
                   {color}
@@ -425,6 +464,7 @@ export default function ProductDetail({
                   }
                   onClick={() => {
                     setSelectedSize(size);
+                    setQuantity(1);
                   }}
                 >
                   {size}
@@ -473,6 +513,12 @@ export default function ProductDetail({
 
         </div>
 
+        {editingCartItemId && (
+          <p className="product-stock">
+            Editing this item in your cart. Choose your new options and update it below.
+          </p>
+        )}
+
         {/* ADD TO CART */}
 
         <button
@@ -481,11 +527,12 @@ export default function ProductDetail({
           disabled={!canAddToCart}
           onClick={handleAddToCart}
         >
-          {!selectedColor ||
-          !selectedSize
+          {!selectedColor || !selectedSize
             ? "SELECT SIZE & COLOUR"
             : availableStock <= 0
             ? "OUT OF STOCK"
+            : editingCartItemId
+            ? "UPDATE CART"
             : "ADD TO CART"}
 
           <span>→</span>

@@ -237,7 +237,6 @@
 //   return context;
 // }
 
-
 "use client";
 
 import {
@@ -276,6 +275,7 @@ export type CartItem = {
 type CartContextType = {
   items: CartItem[];
   addToCart: (item: CartItem) => void;
+  replaceCartItem: (cartItemId: string, item: CartItem) => void;
   removeFromCart: (cartItemId: string) => void;
   increaseQuantity: (cartItemId: string) => void;
   decreaseQuantity: (cartItemId: string) => void;
@@ -403,7 +403,9 @@ export function CartProvider({
   function addToCart(item: CartItem) {
     setItems((currentItems) => {
       const existingItem = currentItems.find(
-        (existing) => existing.variantId === item.variantId
+        (existing) =>
+          existing.productId === item.productId &&
+          existing.variantId === item.variantId
       );
 
       if (existingItem) {
@@ -418,6 +420,45 @@ export function CartProvider({
       }
 
       return [...currentItems, item];
+    });
+  }
+
+  // Replace the selected variant/options for an existing cart line.
+  // If the new variant is already in the cart, combine quantities into that line.
+  function replaceCartItem(cartItemId: string, item: CartItem) {
+    setItems((currentItems) => {
+      const originalItem = currentItems.find(
+        (existing) => existing.cartItemId === cartItemId
+      );
+
+      if (!originalItem) return currentItems;
+
+      const matchingItem = currentItems.find(
+        (existing) =>
+          existing.cartItemId !== cartItemId &&
+          existing.productId === item.productId &&
+          existing.variantId === item.variantId
+      );
+
+      if (matchingItem) {
+        return currentItems
+          .filter((existing) => existing.cartItemId !== cartItemId)
+          .map((existing) =>
+            existing.cartItemId === matchingItem.cartItemId
+              ? {
+                  ...item,
+                  cartItemId: matchingItem.cartItemId,
+                  quantity: matchingItem.quantity + item.quantity,
+                }
+              : existing
+          );
+      }
+
+      return currentItems.map((existing) =>
+        existing.cartItemId === cartItemId
+          ? item
+          : existing
+      );
     });
   }
 
@@ -504,6 +545,7 @@ export function CartProvider({
       value={{
         items,
         addToCart,
+        replaceCartItem,
         removeFromCart,
         increaseQuantity,
         decreaseQuantity,
