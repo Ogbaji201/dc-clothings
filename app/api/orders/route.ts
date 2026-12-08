@@ -456,16 +456,12 @@ export async function POST(request: Request) {
       } = await supabase
         .from("customers")
         .insert({
+          // Store only customer profile fields in the customers table.
+          // Delivery and order totals are stored on the orders record below.
           full_name: customer.fullName.trim(),
           email: customer.email.trim(),
           phone: customer.phone.trim(),
           address: deliveryAddress,
-          delivery_city: deliveryCity,
-          delivery_state: deliveryState,
-          fulfillment_method: fulfillmentMethod,
-          subtotal,
-          delivery_fee: 0,
-          total_amount: totalAmount,
         })
         .select("id")
         .single();
