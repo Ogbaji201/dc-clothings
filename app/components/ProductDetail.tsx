@@ -129,6 +129,19 @@ export default function ProductDetail({
       variant.size === selectedSize
   );
 
+  // A size is selectable only when this colour-size combination
+  // has an active variant record. Active variants with zero stock
+  // remain selectable so customers can see that they are sold out.
+  function isSizeAvailableForSelectedColor(size: string) {
+    if (!selectedColor) return true;
+
+    return activeVariants.some(
+      (variant) =>
+        variant.color === selectedColor &&
+        variant.size === size
+    );
+  }
+
   /*
    * When arriving from the cart, restore the item's current options
    * and quantity after the cart has loaded from local storage.
@@ -425,6 +438,17 @@ export default function ProductDetail({
                   onClick={() => {
                     setSelectedColor(color);
                     setQuantity(1);
+
+                    if (
+                      selectedSize &&
+                      !activeVariants.some(
+                        (variant) =>
+                          variant.color === color &&
+                          variant.size === selectedSize
+                      )
+                    ) {
+                      setSelectedSize(null);
+                    }
                   }}
                 >
                   {color}
@@ -453,23 +477,37 @@ export default function ProductDetail({
 
             <div className="product-size-options">
 
-              {sizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  className={
-                    selectedSize === size
-                      ? "product-size-button active"
-                      : "product-size-button"
-                  }
-                  onClick={() => {
-                    setSelectedSize(size);
-                    setQuantity(1);
-                  }}
-                >
-                  {size}
-                </button>
-              ))}
+              {sizes.map((size) => {
+                const sizeAvailable =
+                  isSizeAvailableForSelectedColor(size);
+
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    className={
+                      !sizeAvailable
+                        ? "product-size-button unavailable"
+                        : selectedSize === size
+                          ? "product-size-button active"
+                          : "product-size-button"
+                    }
+                    disabled={!sizeAvailable}
+                    aria-disabled={!sizeAvailable}
+                    title={
+                      sizeAvailable
+                        ? `Select size ${size}`
+                        : `${size} is currently unavailable in ${selectedColor}`
+                    }
+                    onClick={() => {
+                      setSelectedSize(size);
+                      setQuantity(1);
+                    }}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
 
             </div>
 
@@ -555,6 +593,10 @@ export default function ProductDetail({
               Select a size and colour
             </p>
           )
+        ) : !selectedVariant ? (
+          <p className="product-stock out-of-stock">
+            This colour and size combination is currently unavailable.
+          </p>
         ) : availableStock <= 0 ? (
           <p className="product-stock out-of-stock">
             This selection is out of stock
