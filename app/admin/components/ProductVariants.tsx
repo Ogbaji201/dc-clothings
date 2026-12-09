@@ -32,6 +32,7 @@ const AVAILABLE_SIZES = [
   "S",
   "XL",
   "XXL",
+  "XXXL",
 ];
 
 type VariantCombination = {

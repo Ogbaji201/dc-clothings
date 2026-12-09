@@ -13,9 +13,34 @@ type Product = {
   category_id: string | null;
 };
 
+type ProductVariant = {
+  id: string;
+  product_id: string;
+  size: string | null;
+  color: string | null;
+  stock_quantity: number;
+  is_active: boolean;
+};
+
 type Category = {
   id: string;
   name: string;
+};
+
+type InventoryRow = {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  name: string;
+  slug: string;
+  base_price: number;
+  stock_quantity: number;
+  inventory_mode: "product" | "variant";
+  size: string | null;
+  color: string | null;
+  is_active: boolean;
+  is_featured: boolean;
+  category_id: string | null;
 };
 
 export default async function AdminInventoryPage() {
@@ -23,6 +48,7 @@ export default async function AdminInventoryPage() {
 
   const [
     { data: products, error: productsError },
+    { data: variants, error: variantsError },
     { data: categories, error: categoriesError },
   ] = await Promise.all([
     supabase
@@ -41,87 +67,126 @@ export default async function AdminInventoryPage() {
       .order("name", { ascending: true }),
 
     supabase
+      .from("product_variants")
+      .select(`
+        id,
+        product_id,
+        size,
+        color,
+        stock_quantity,
+        is_active
+      `)
+      .eq("is_active", true),
+
+    supabase
       .from("categories")
       .select("id, name")
       .order("name", { ascending: true }),
   ]);
 
   if (productsError) {
-    console.error(
-      "Error loading inventory:",
-      productsError
-    );
+    console.error("Error loading inventory products:", productsError);
+  }
+
+  if (variantsError) {
+    console.error("Error loading inventory variants:", variantsError);
   }
 
   if (categoriesError) {
-    console.error(
-      "Error loading categories:",
-      categoriesError
-    );
+    console.error("Error loading inventory categories:", categoriesError);
   }
 
   const productList = (products ?? []) as Product[];
+  const variantList = (variants ?? []) as ProductVariant[];
   const categoryList = (categories ?? []) as Category[];
 
-  const totalProducts = productList.length;
+  const variantsByProduct = new Map<string, ProductVariant[]>();
 
-  const totalStock = productList.reduce(
-    (total, product) =>
-      total + (product.stock_quantity ?? 0),
-    0
-  );
+  for (const variant of variantList) {
+    const existingVariants = variantsByProduct.get(variant.product_id) ?? [];
+    existingVariants.push(variant);
+    variantsByProduct.set(variant.product_id, existingVariants);
+  }
 
-  const outOfStockCount = productList.filter(
-    (product) =>
-      (product.stock_quantity ?? 0) <= 0
-  ).length;
+  // Build a single, explicitly typed list of stock records.
+  const inventoryRows: InventoryRow[] = [];
 
-  const lowStockCount = productList.filter(
-    (product) => {
-      const stock = product.stock_quantity ?? 0;
+  for (const product of productList) {
+    if (product.inventory_mode === "variant") {
+      const productVariants = variantsByProduct.get(product.id) ?? [];
 
-      return stock > 0 && stock <= 5;
+      for (const variant of productVariants) {
+        inventoryRows.push({
+          id: `${product.id}-${variant.id}`,
+          productId: product.id,
+          variantId: variant.id,
+          name: product.name,
+          slug: product.slug,
+          base_price: Number(product.base_price ?? 0),
+          stock_quantity: Number(variant.stock_quantity ?? 0),
+          inventory_mode: "variant",
+          size: variant.size,
+          color: variant.color,
+          is_active: product.is_active,
+          is_featured: product.is_featured,
+          category_id: product.category_id,
+        });
+      }
+    } else {
+      inventoryRows.push({
+        id: product.id,
+        productId: product.id,
+        variantId: null,
+        name: product.name,
+        slug: product.slug,
+        base_price: Number(product.base_price ?? 0),
+        stock_quantity: Number(product.stock_quantity ?? 0),
+        inventory_mode: "product",
+        size: null,
+        color: null,
+        is_active: product.is_active,
+        is_featured: product.is_featured,
+        category_id: product.category_id,
+      });
     }
-  ).length;
+  }
 
   return (
     <main className="admin-page">
       <div className="admin-page-header">
         <div>
-          <p className="admin-eyebrow">
-            Inventory
-          </p>
-
+          <p className="admin-eyebrow">Inventory</p>
           <h1>Inventory</h1>
-
           <p className="admin-page-introduction">
             View and manage the stock levels of products
-            currently available in the DCClothings
-            catalogue.
+            currently available in the DCClothings catalogue.
           </p>
         </div>
       </div>
 
-
-      {/* =========================================
-          INVENTORY
-      ========================================= */}
-
       <section className="admin-section">
         <div className="admin-section-header">
           <div>
-            <p className="admin-section-eyebrow">
-              Product Inventory
-            </p>
-
+            <p className="admin-section-eyebrow">Product Inventory</p>
             <h2>Current Stock</h2>
           </div>
         </div>
 
-        <InventoryFilters
-          products={productList}
-          categories={categoryList}
-        />
+        {productsError || variantsError || categoriesError ? (
+          <div className="admin-empty-state">
+            <h3>Unable to load complete inventory</h3>
+            <p>
+              There was a problem retrieving products, variants or categories.
+              Check the server logs and refresh the page.
+            </p>
+          </div>
+        ) : (
+          <InventoryFilters
+            products={inventoryRows}
+            categories={categoryList}
+            productCount={productList.length}
+          />
+        )}
       </section>
     </main>
   );
