@@ -210,6 +210,61 @@ export default function ProductVariants({
   }
 
   // --------------------------------------------------
+  // Quick variant availability control
+  // --------------------------------------------------
+
+  async function toggleVariantStatus(variant: Variant) {
+    setSaving(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await fetch(
+        `/api/admin/products/${productId}/variants/${variant.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            size: variant.size,
+            color: variant.color,
+            price: Number(variant.price),
+            stock_quantity: variant.stock_quantity,
+            is_active: !variant.is_active,
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to change variant availability."
+        );
+      }
+
+      setSuccess(
+        `${variant.color} / ${variant.size} is now ${
+          variant.is_active ? "inactive" : "active"
+        }.`
+      );
+
+      router.refresh();
+    } catch (error) {
+      console.error("Variant availability update error:", error);
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Unable to change variant availability."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // --------------------------------------------------
   // Existing variant editing functions
   // --------------------------------------------------
 
@@ -748,17 +803,29 @@ export default function ProductVariants({
 
                     <td>
 
-                      <button
-                        type="button"
-                        className="admin-table-action-button"
-                        onClick={() =>
-                          startEditing(
-                            variant
-                          )
-                        }
-                      >
-                        Edit
-                      </button>
+                      <div className="admin-variant-actions">
+                        <button
+                          type="button"
+                          className="admin-table-action-button"
+                          onClick={() => startEditing(variant)}
+                          disabled={saving}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          className="admin-table-cancel-button"
+                          onClick={() => toggleVariantStatus(variant)}
+                          disabled={saving}
+                        >
+                          {saving
+                            ? "Saving..."
+                            : variant.is_active
+                              ? "Deactivate"
+                              : "Reactivate"}
+                        </button>
+                      </div>
 
                     </td>
 
