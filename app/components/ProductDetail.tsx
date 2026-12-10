@@ -603,9 +603,9 @@ export default function ProductDetail({
               <img
                 src={
                   sizeGuideTab === "tshirt"
-                    ? "/images/size-guides/Pant_Chart.jpeg"
+                    ? "/images/size-guides/Pant_Size.jpeg"
 
-                    : "/images/size-guides/T-Shirt.jpeg"
+                    : "/images/size-guides/T_Shirt.jpeg"
                     
                 }
                 alt={
