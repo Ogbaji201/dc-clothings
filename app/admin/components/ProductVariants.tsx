@@ -24,6 +24,14 @@ const AVAILABLE_COLOURS = [
   "Brown",
   "Yellow",
   "Blue",
+  "Green",
+  "Gray",
+  "Purple",
+  "Red",
+  "Lilac",
+  "Wine",
+  "Pink",
+
 ];
 
 const AVAILABLE_SIZES = [
