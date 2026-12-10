@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useCart } from "../context/CartContext";
 import {
   PROMOTION,
@@ -42,25 +41,7 @@ export default function ProductDetail({
 }: {
   product: Product;
 }) {
-  const {
-    addToCart,
-    items: cartItems,
-    replaceCartItem,
-    isLoaded,
-  } = useCart();
-
-  const router = useRouter();
-  const [editingCartItemId, setEditingCartItemId] =
-    useState<string | null>(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setEditingCartItemId(params.get("editCartItem"));
-  }, []);
-
-  const editingCartItem = editingCartItemId
-    ? cartItems.find((item) => item.cartItemId === editingCartItemId)
-    : undefined;
+  const { addToCart } = useCart();
 
   const images = product.product_images ?? [];
   const variants = product.product_variants ?? [];
@@ -78,6 +59,23 @@ export default function ProductDetail({
     useState<string | null>(null);
 
   const [quantity, setQuantity] = useState(1);
+
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [sizeGuideTab, setSizeGuideTab] =
+    useState<"tshirt" | "pants">("tshirt");
+
+  useEffect(() => {
+    if (!isSizeGuideOpen) return;
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsSizeGuideOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [isSizeGuideOpen]);
 
   /*
    * ==========================================
@@ -129,40 +127,6 @@ export default function ProductDetail({
       variant.size === selectedSize
   );
 
-  // A size is selectable only when this colour-size combination
-  // has an active variant record. Active variants with zero stock
-  // remain selectable so customers can see that they are sold out.
-  function isSizeAvailableForSelectedColor(size: string) {
-    if (!selectedColor) return true;
-
-    return activeVariants.some(
-      (variant) =>
-        variant.color === selectedColor &&
-        variant.size === size
-    );
-  }
-
-  /*
-   * When arriving from the cart, restore the item's current options
-   * and quantity after the cart has loaded from local storage.
-   */
-  useEffect(() => {
-    if (!editingCartItemId || !isLoaded) return;
-
-    if (!editingCartItem || editingCartItem.productId !== product.id) {
-      return;
-    }
-
-    setSelectedColor(editingCartItem.color || null);
-    setSelectedSize(editingCartItem.size || null);
-    setQuantity(editingCartItem.quantity);
-  }, [
-    editingCartItemId,
-    editingCartItem?.cartItemId,
-    isLoaded,
-    product.id,
-  ]);
-
   /*
    * ==========================================
    * DISPLAY PRICE
@@ -200,6 +164,16 @@ export default function ProductDetail({
       : Number(
           product.stock_quantity ?? 0
         );
+
+  /*
+   * ==========================================
+   * RESET QUANTITY WHEN SELECTION CHANGES
+   * ==========================================
+   */
+
+  useEffect(() => {
+    setQuantity(1);
+  }, [selectedColor, selectedSize]);
 
   /*
    * ==========================================
@@ -277,37 +251,28 @@ export default function ProductDetail({
     }
 
     const primaryImage =
-      images.find((image) => image.is_primary) || images[0];
+      images.find(
+        (image) => image.is_primary
+      ) || images[0];
 
-    const cartItem = {
-      cartItemId: `${product.id}-${selectedVariant.id}`,
+    addToCart({
+      cartItemId:
+        `${product.id}-${selectedVariant.id}`,
       productId: product.id,
       variantId: selectedVariant.id,
       name: product.name,
       slug: product.slug,
-      // Keep the original price; CartContext applies the promotion once.
-      price: Number(displayPrice),
+      price: Number(finalPrice),
       quantity,
       size: selectedSize,
       color: selectedColor,
-      imageUrl: primaryImage?.image_url,
-    };
+      imageUrl:
+        primaryImage?.image_url,
+    });
 
-    if (editingCartItemId) {
-      if (!editingCartItem || editingCartItem.productId !== product.id) {
-        alert("This cart item could not be found. Please return to your cart and try again.");
-        router.push("/cart");
-        return;
-      }
-
-      replaceCartItem(editingCartItemId, cartItem);
-      alert(`${product.name} has been updated in your cart.`);
-      router.push("/cart");
-      return;
-    }
-
-    addToCart(cartItem);
-    alert(`${product.name} has been added to your cart.`);
+    alert(
+      `${product.name} has been added to your cart.`
+    );
   }
 
   return (
@@ -437,18 +402,6 @@ export default function ProductDetail({
                   }
                   onClick={() => {
                     setSelectedColor(color);
-                    setQuantity(1);
-
-                    if (
-                      selectedSize &&
-                      !activeVariants.some(
-                        (variant) =>
-                          variant.color === color &&
-                          variant.size === selectedSize
-                      )
-                    ) {
-                      setSelectedSize(null);
-                    }
                   }}
                 >
                   {color}
@@ -468,6 +421,14 @@ export default function ProductDetail({
             <div className="product-option-header">
               <span>Size</span>
 
+              <button
+                type="button"
+                className="product-size-guide-trigger"
+                onClick={() => setIsSizeGuideOpen(true)}
+              >
+                View Size Guide
+              </button>
+
               {selectedSize && (
                 <strong>
                   {selectedSize}
@@ -477,37 +438,22 @@ export default function ProductDetail({
 
             <div className="product-size-options">
 
-              {sizes.map((size) => {
-                const sizeAvailable =
-                  isSizeAvailableForSelectedColor(size);
-
-                return (
-                  <button
-                    key={size}
-                    type="button"
-                    className={
-                      !sizeAvailable
-                        ? "product-size-button unavailable"
-                        : selectedSize === size
-                          ? "product-size-button active"
-                          : "product-size-button"
-                    }
-                    disabled={!sizeAvailable}
-                    aria-disabled={!sizeAvailable}
-                    title={
-                      sizeAvailable
-                        ? `Select size ${size}`
-                        : `${size} is currently unavailable in ${selectedColor}`
-                    }
-                    onClick={() => {
-                      setSelectedSize(size);
-                      setQuantity(1);
-                    }}
-                  >
-                    {size}
-                  </button>
-                );
-              })}
+              {sizes.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  className={
+                    selectedSize === size
+                      ? "product-size-button active"
+                      : "product-size-button"
+                  }
+                  onClick={() => {
+                    setSelectedSize(size);
+                  }}
+                >
+                  {size}
+                </button>
+              ))}
 
             </div>
 
@@ -551,12 +497,6 @@ export default function ProductDetail({
 
         </div>
 
-        {editingCartItemId && (
-          <p className="product-stock">
-            Editing this item in your cart. Choose your new options and update it below.
-          </p>
-        )}
-
         {/* ADD TO CART */}
 
         <button
@@ -565,12 +505,11 @@ export default function ProductDetail({
           disabled={!canAddToCart}
           onClick={handleAddToCart}
         >
-          {!selectedColor || !selectedSize
+          {!selectedColor ||
+          !selectedSize
             ? "SELECT SIZE & COLOUR"
             : availableStock <= 0
             ? "OUT OF STOCK"
-            : editingCartItemId
-            ? "UPDATE CART"
             : "ADD TO CART"}
 
           <span>→</span>
@@ -593,10 +532,6 @@ export default function ProductDetail({
               Select a size and colour
             </p>
           )
-        ) : !selectedVariant ? (
-          <p className="product-stock out-of-stock">
-            This colour and size combination is currently unavailable.
-          </p>
         ) : availableStock <= 0 ? (
           <p className="product-stock out-of-stock">
             This selection is out of stock
@@ -612,6 +547,78 @@ export default function ProductDetail({
         )}
 
       </div>
+
+      {isSizeGuideOpen && (
+        <div
+          className="product-size-guide-overlay"
+          role="presentation"
+          onClick={() => setIsSizeGuideOpen(false)}
+        >
+          <section
+            className="product-size-guide-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-size-guide-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="product-size-guide-modal-header">
+              <div>
+                <p className="product-size-guide-eyebrow">DC CLOTHINGS</p>
+                <h2 id="product-size-guide-title">Size Guide</h2>
+                <p>All measurements are in inches.</p>
+              </div>
+
+              <button
+                type="button"
+                className="product-size-guide-close"
+                onClick={() => setIsSizeGuideOpen(false)}
+                aria-label="Close size guide"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="product-size-guide-tabs" role="tablist" aria-label="Choose a size chart">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sizeGuideTab === "tshirt"}
+                className={sizeGuideTab === "tshirt" ? "active" : ""}
+                onClick={() => setSizeGuideTab("tshirt")}
+              >
+                T-Shirt Size Chart
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={sizeGuideTab === "pants"}
+                className={sizeGuideTab === "pants" ? "active" : ""}
+                onClick={() => setSizeGuideTab("pants")}
+              >
+                Pants Size Chart
+              </button>
+            </div>
+
+            <div className="product-size-guide-image-wrap">
+              <img
+                src={
+                  sizeGuideTab === "tshirt"
+                    ? "/images/size-guides/Pant_Chart.jpeg"
+
+                    : "/images/size-guides/T-Shirt.jpeg"
+                    
+                }
+                alt={
+                  sizeGuideTab === "tshirt"
+                    ? "DC Clothings T-shirt size chart showing size, length and chest measurements"
+                    : "DC Clothings pants size chart showing size, length, thigh and waist measurements"
+                }
+                className="product-size-guide-image"
+              />
+            </div>
+          </section>
+        </div>
+      )}
 
     </section>
   );
