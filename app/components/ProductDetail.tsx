@@ -586,7 +586,7 @@ export default function ProductDetail({
                 className={sizeGuideTab === "tshirt" ? "active" : ""}
                 onClick={() => setSizeGuideTab("tshirt")}
               >
-                T-Shirt Size Chart
+                Pants Size Chart
               </button>
               <button
                 type="button"
@@ -595,7 +595,7 @@ export default function ProductDetail({
                 className={sizeGuideTab === "pants" ? "active" : ""}
                 onClick={() => setSizeGuideTab("pants")}
               >
-                Pants Size Chart
+                T-Shirt Size Chart
               </button>
             </div>
 
