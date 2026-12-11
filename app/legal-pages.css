@@ -1,0 +1,20 @@
+/* DCClothings legal pages */
+.legal-page{min-height:60vh;background:#f8f6f2;color:#211912;padding:54px 20px 76px}
+.legal-hero,.legal-content{width:min(100%,900px);margin:0 auto}
+.legal-hero{padding:42px clamp(22px,5vw,58px);background:#211912;color:#fff;border-radius:16px}
+.legal-eyebrow{margin:0 0 12px;color:#c49a62;font-size:12px;font-weight:700;letter-spacing:.18em}
+.legal-hero h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.035em}
+.legal-updated{margin:14px 0 0;color:#d9cfc4;font-size:13px}
+.legal-intro{max-width:680px;margin:22px 0 0;color:#eee7df;font-size:16px;line-height:1.8}
+.legal-content{margin-top:24px;padding:clamp(24px,5vw,56px);background:#fff;border:1px solid #e9e2d9;border-radius:16px;line-height:1.8;overflow-wrap:anywhere}
+.legal-content p{margin:0 0 16px;color:#51483f;font-size:15px}
+.legal-content strong{color:#211912}
+.legal-content h3{margin:20px 0 8px;color:#211912;font-size:15px}
+.legal-content ul{margin:0 0 18px;padding-left:22px;color:#51483f}
+.legal-content li{margin:0 0 7px;padding-left:3px;font-size:15px}
+.legal-section{padding:24px 0 8px;border-top:1px solid #eee9e2}
+.legal-section:first-of-type{margin-top:26px}
+.legal-section h2{margin:0 0 14px;color:#211912;font-size:20px;line-height:1.35;letter-spacing:-.015em}
+.legal-content a{color:#8b612f;text-decoration:underline;text-underline-offset:3px}
+.legal-contact{margin-top:12px;color:#51483f;font-size:15px;font-style:normal;line-height:2}
+@media(max-width:640px){.legal-page{padding:28px 14px 48px}.legal-hero{padding:30px 22px;border-radius:12px}.legal-intro{font-size:14px}.legal-content{margin-top:14px;padding:24px 20px;border-radius:12px}.legal-section h2{font-size:18px}.legal-content p,.legal-content li{font-size:14px}}
