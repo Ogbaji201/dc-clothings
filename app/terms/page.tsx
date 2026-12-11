@@ -53,7 +53,7 @@ export default function TermsPage() {
       <div className="legal-hero">
         <p className="legal-eyebrow">DC CLOTHINGS</p>
         <h1>Terms &amp; Conditions</h1>
-        <p className="legal-updated">Last updated: 9 December 2026</p>
+        <p className="legal-updated">Last updated: 10 December 2026</p>
         <p className="legal-intro">Please read these terms before using our website or placing an order. They explain the basic conditions for shopping with DCClothings.</p>
       </div>
       <article className="legal-content">

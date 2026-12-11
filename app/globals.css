@@ -13432,7 +13432,8 @@ input {
 .legal-page{min-height:60vh;background:#f8f6f2;color:#211912;padding:54px 20px 76px}
 .legal-hero,.legal-content{width:min(100%,900px);margin:0 auto}
 .legal-hero{padding:42px clamp(22px,5vw,58px);background:#211912;color:#fff;border-radius:16px}
-.legal-eyebrow{margin:0 0 12px;color:#c49a62;font-size:12px;font-weight:700;letter-spacing:.18em}
+.legal-eyebrow
+{margin:0 0 12px;color:#c49a62;font-size:12px;font-weight:700;letter-spacing:.18em}
 .legal-hero h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-.035em}
 .legal-updated{margin:14px 0 0;color:#d9cfc4;font-size:13px}
 .legal-intro{max-width:680px;margin:22px 0 0;color:#eee7df;font-size:16px;line-height:1.8}
