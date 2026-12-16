@@ -46,11 +46,25 @@ export default function ProductDetail({
   const images = product.product_images ?? [];
   const variants = product.product_variants ?? [];
 
-  const [selectedImage, setSelectedImage] =
-    useState(
-      images.find((image) => image.is_primary) ??
-        images[0]
-    );
+  /*
+   * Store the selected image ID rather than the image
+   * object. The actual image is derived from props on
+   * every render, so it always reflects fresh server
+   * data after revalidation.
+   */
+  const [selectedImageId, setSelectedImageId] =
+    useState<string | null>(() => {
+      const initialImages = product.product_images ?? [];
+      const primary = initialImages.find(
+        (image) => image.is_primary
+      );
+      return primary?.id ?? initialImages[0]?.id ?? null;
+    });
+
+  const selectedImage =
+    images.find((image) => image.id === selectedImageId) ??
+    images.find((image) => image.is_primary) ??
+    images[0];
 
   const [selectedColor, setSelectedColor] =
     useState<string | null>(null);
@@ -117,6 +131,40 @@ export default function ProductDetail({
 
   /*
    * ==========================================
+   * CLEAR STALE SELECTIONS WHEN VARIANTS CHANGE
+   * ==========================================
+   */
+
+  useEffect(() => {
+    const nextVariants = (product.product_variants ?? []).filter(
+      (variant) => variant.is_active
+    );
+
+    const nextColors = new Set(
+      nextVariants.map((variant) => variant.color).filter(Boolean)
+    );
+
+    if (selectedColor && !nextColors.has(selectedColor)) {
+      setSelectedColor(null);
+    }
+  }, [product.product_variants, selectedColor]);
+
+  useEffect(() => {
+    const nextVariants = (product.product_variants ?? []).filter(
+      (variant) => variant.is_active
+    );
+
+    const nextSizes = new Set(
+      nextVariants.map((variant) => variant.size).filter(Boolean)
+    );
+
+    if (selectedSize && !nextSizes.has(selectedSize)) {
+      setSelectedSize(null);
+    }
+  }, [product.product_variants, selectedSize]);
+
+  /*
+   * ==========================================
    * SELECTED VARIANT
    * ==========================================
    */
@@ -158,12 +206,8 @@ export default function ProductDetail({
 
   const availableStock =
     product.inventory_mode === "variant"
-      ? Number(
-          selectedVariant?.stock_quantity ?? 0
-        )
-      : Number(
-          product.stock_quantity ?? 0
-        );
+      ? Number(selectedVariant?.stock_quantity ?? 0)
+      : Number(product.stock_quantity ?? 0);
 
   /*
    * ==========================================
@@ -214,10 +258,7 @@ export default function ProductDetail({
       return;
     }
 
-    setQuantity(
-      (currentQuantity) =>
-        currentQuantity + 1
-    );
+    setQuantity((currentQuantity) => currentQuantity + 1);
   }
 
   /*
@@ -227,9 +268,8 @@ export default function ProductDetail({
    */
 
   function decreaseQuantity() {
-    setQuantity(
-      (currentQuantity) =>
-        Math.max(1, currentQuantity - 1)
+    setQuantity((currentQuantity) =>
+      Math.max(1, currentQuantity - 1)
     );
   }
 
@@ -251,13 +291,10 @@ export default function ProductDetail({
     }
 
     const primaryImage =
-      images.find(
-        (image) => image.is_primary
-      ) || images[0];
+      images.find((image) => image.is_primary) || images[0];
 
     addToCart({
-      cartItemId:
-        `${product.id}-${selectedVariant.id}`,
+      cartItemId: `${product.id}-${selectedVariant.id}`,
       productId: product.id,
       variantId: selectedVariant.id,
       name: product.name,
@@ -266,13 +303,10 @@ export default function ProductDetail({
       quantity,
       size: selectedSize,
       color: selectedColor,
-      imageUrl:
-        primaryImage?.image_url,
+      imageUrl: primaryImage?.image_url,
     });
 
-    alert(
-      `${product.name} has been added to your cart.`
-    );
+    alert(`${product.name} has been added to your cart.`);
   }
 
   return (
@@ -289,10 +323,7 @@ export default function ProductDetail({
           {selectedImage ? (
             <img
               src={selectedImage.image_url}
-              alt={
-                selectedImage.alt_text ||
-                product.name
-              }
+              alt={selectedImage.alt_text || product.name}
             />
           ) : (
             <div className="product-detail-placeholder">
@@ -314,16 +345,11 @@ export default function ProductDetail({
                     ? "product-thumbnail active"
                     : "product-thumbnail"
                 }
-                onClick={() =>
-                  setSelectedImage(image)
-                }
+                onClick={() => setSelectedImageId(image.id)}
               >
                 <img
                   src={image.image_url}
-                  alt={
-                    image.alt_text ||
-                    product.name
-                  }
+                  alt={image.alt_text || product.name}
                 />
               </button>
             ))}
@@ -382,11 +408,7 @@ export default function ProductDetail({
             <div className="product-option-header">
               <span>Colour</span>
 
-              {selectedColor && (
-                <strong>
-                  {selectedColor}
-                </strong>
-              )}
+              {selectedColor && <strong>{selectedColor}</strong>}
             </div>
 
             <div className="product-color-options">
@@ -429,11 +451,7 @@ export default function ProductDetail({
                 View Size Guide
               </button>
 
-              {selectedSize && (
-                <strong>
-                  {selectedSize}
-                </strong>
-              )}
+              {selectedSize && <strong>{selectedSize}</strong>}
             </div>
 
             <div className="product-size-options">
@@ -505,25 +523,20 @@ export default function ProductDetail({
           disabled={!canAddToCart}
           onClick={handleAddToCart}
         >
-          {!selectedColor ||
-          !selectedSize
+          {!selectedColor || !selectedSize
             ? "SELECT SIZE & COLOUR"
             : availableStock <= 0
-            ? "OUT OF STOCK"
-            : "ADD TO CART"}
+              ? "OUT OF STOCK"
+              : "ADD TO CART"}
 
           <span>→</span>
         </button>
 
         {/* STOCK */}
 
-        {!selectedColor ||
-        !selectedSize ? (
-          product.inventory_mode ===
-            "product" &&
-          Number(
-            product.stock_quantity ?? 0
-          ) <= 0 ? (
+        {!selectedColor || !selectedSize ? (
+          product.inventory_mode === "product" &&
+          Number(product.stock_quantity ?? 0) <= 0 ? (
             <p className="product-stock out-of-stock">
               Out of stock
             </p>
@@ -539,9 +552,7 @@ export default function ProductDetail({
         ) : (
           <p className="product-stock">
             {availableStock}{" "}
-            {availableStock === 1
-              ? "unit"
-              : "units"}{" "}
+            {availableStock === 1 ? "unit" : "units"}{" "}
             available
           </p>
         )}
@@ -578,7 +589,11 @@ export default function ProductDetail({
               </button>
             </div>
 
-            <div className="product-size-guide-tabs" role="tablist" aria-label="Choose a size chart">
+            <div
+              className="product-size-guide-tabs"
+              role="tablist"
+              aria-label="Choose a size chart"
+            >
               <button
                 type="button"
                 role="tab"
@@ -604,9 +619,7 @@ export default function ProductDetail({
                 src={
                   sizeGuideTab === "tshirt"
                     ? "/images/size-guides/Pant_Size.jpeg"
-
                     : "/images/size-guides/T_Shirt.jpeg"
-                    
                 }
                 alt={
                   sizeGuideTab === "tshirt"

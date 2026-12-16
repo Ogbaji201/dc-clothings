@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import InventoryStockEditor from "./InventoryStockEditor";
 
 type InventoryProduct = {
@@ -44,6 +44,11 @@ export default function InventoryFilters({
   const [inventoryProducts, setInventoryProducts] =
     useState<InventoryProduct[]>(products);
 
+  // Keep local state in sync whenever the server sends fresh data.
+  useEffect(() => {
+    setInventoryProducts(products);
+  }, [products]);
+
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [stockStatus, setStockStatus] = useState("all");
@@ -67,7 +72,9 @@ export default function InventoryFilters({
         product.slug,
         product.size ?? "",
         product.color ?? "",
-      ].join(" ").toLowerCase();
+      ]
+        .join(" ")
+        .toLowerCase();
 
       const matchesSearch =
         !searchTerm || searchableText.includes(searchTerm);
@@ -86,7 +93,8 @@ export default function InventoryFilters({
   const totalStock = useMemo(
     () =>
       inventoryProducts.reduce(
-        (total, product) => total + (product.stock_quantity ?? 0),
+        (total, product) =>
+          total + (product.stock_quantity ?? 0),
         0
       ),
     [inventoryProducts]
@@ -147,7 +155,10 @@ export default function InventoryFilters({
         >
           <span>Low Stock</span>
           <strong>{lowStockCount.toLocaleString("en-NG")}</strong>
-          <p>Products or variants with 1–5 units remaining. View items</p>
+          <p>
+            Products or variants with 1–5 units remaining. View
+            items
+          </p>
         </button>
 
         <button
@@ -157,8 +168,13 @@ export default function InventoryFilters({
           aria-label={`Show ${outOfStockCount} out-of-stock products or variants`}
         >
           <span>Out of Stock</span>
-          <strong>{outOfStockCount.toLocaleString("en-NG")}</strong>
-          <p>Products or variants with no units available. View items</p>
+          <strong>
+            {outOfStockCount.toLocaleString("en-NG")}
+          </strong>
+          <p>
+            Products or variants with no units available. View
+            items
+          </p>
         </button>
       </div>
 
@@ -195,7 +211,9 @@ export default function InventoryFilters({
           <select
             id="inventory-stock"
             value={stockStatus}
-            onChange={(event) => setStockStatus(event.target.value)}
+            onChange={(event) =>
+              setStockStatus(event.target.value)
+            }
           >
             <option value="all">All Stock</option>
             <option value="in">In Stock</option>
@@ -217,8 +235,9 @@ export default function InventoryFilters({
 
       <div className="admin-inventory-results">
         <span>
-          Showing {filteredProducts.length} of {inventoryProducts.length} stock
-          records ({productCount} products)
+          Showing {filteredProducts.length} of{" "}
+          {inventoryProducts.length} stock records ({productCount}{" "}
+          products)
         </span>
       </div>
 
@@ -265,50 +284,71 @@ export default function InventoryFilters({
                 const variantDescription = [
                   product.color,
                   product.size,
-                ].filter(Boolean).join(" / ");
+                ]
+                  .filter(Boolean)
+                  .join(" / ");
 
                 return (
                   <tr key={product.id}>
                     <td>
-                      <div className="admin-table-primary">{product.name}</div>
-                      <div className="admin-table-secondary">{product.slug}</div>
+                      <div className="admin-table-primary">
+                        {product.name}
+                      </div>
+                      <div className="admin-table-secondary">
+                        {product.slug}
+                      </div>
                     </td>
 
                     <td>
                       {product.inventory_mode === "variant"
-                        ? variantDescription || "Variant details unavailable"
+                        ? variantDescription ||
+                          "Variant details unavailable"
                         : "Product-level stock"}
                     </td>
 
                     <td>
                       {product.category_id
                         ? categories.find(
-                            (item) => item.id === product.category_id
+                            (item) =>
+                              item.id === product.category_id
                           )?.name || "Uncategorised"
                         : "Uncategorised"}
                     </td>
 
                     <td>
-                      ₦{Number(product.base_price).toLocaleString("en-NG")}
+                      ₦
+                      {Number(product.base_price).toLocaleString(
+                        "en-NG"
+                      )}
                     </td>
 
                     <td>
                       {product.inventory_mode === "variant" ? (
-                        <span>{stock.toLocaleString("en-NG")} units</span>
+                        <span>
+                          {stock.toLocaleString("en-NG")} units
+                        </span>
                       ) : (
                         <InventoryStockEditor
                           productId={product.productId}
                           initialStock={stock}
                           inventoryMode="product"
-                          onStockUpdated={(_productId, updatedStock) =>
-                            handleStockUpdated(product.id, updatedStock)
+                          onStockUpdated={(
+                            _productId,
+                            updatedStock
+                          ) =>
+                            handleStockUpdated(
+                              product.id,
+                              updatedStock
+                            )
                           }
                         />
                       )}
                     </td>
 
                     <td>
-                      <span className={`admin-stock-status ${stockClass}`}>
+                      <span
+                        className={`admin-stock-status ${stockClass}`}
+                      >
                         {stockLabel}
                       </span>
                     </td>
@@ -321,7 +361,9 @@ export default function InventoryFilters({
                             : "admin-status admin-status-inactive"
                         }
                       >
-                        {product.is_active ? "Active" : "Inactive"}
+                        {product.is_active
+                          ? "Active"
+                          : "Inactive"}
                       </span>
                     </td>
 

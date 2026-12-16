@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ProductCard from "./ProductCard";
 
 type ProductImage = {
@@ -63,6 +63,17 @@ export default function ShopProductGrid({
       })
     );
   }, [products]);
+
+    // If the currently selected category no longer exists
+  // (e.g. its products were deactivated/removed), reset to "all".
+      useEffect(() => {
+        if (
+          selectedCategory !== "all" &&
+          !categories.some((c) => c.slug === selectedCategory)
+        ) {
+          setSelectedCategory("all");
+        }
+      }, [categories, selectedCategory]);
 
   /*
    * Filter + sort products

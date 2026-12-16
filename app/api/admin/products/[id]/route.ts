@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -129,7 +130,7 @@ export async function PATCH(
     if (
       "inventory_mode" in updateData &&
       updateData.inventory_mode !== "product" &&
-      updateData.inventory_mode !== "variant" 
+      updateData.inventory_mode !== "variant"
     ) {
       return NextResponse.json(
         { error: "Invalid inventory mode." },
@@ -146,6 +147,18 @@ export async function PATCH(
 
     const admin = createAdminClient();
 
+    // --------------------------------------------------
+    // Fetch the current slug so we can invalidate the old
+    // URL if the slug is being changed.
+    // --------------------------------------------------
+    const { data: existingProduct } = await admin
+      .from("products")
+      .select("slug")
+      .eq("id", id)
+      .maybeSingle();
+
+    const previousSlug = existingProduct?.slug ?? null;
+
     const { data: updatedProduct, error } = await admin
       .from("products")
       .update(updateData)
@@ -158,21 +171,41 @@ export async function PATCH(
         description,
         base_price,
         stock_quantity,
+        inventory_mode,
         is_active,
         is_featured
       `)
       .single();
 
     if (error) {
-      console.error(
-        "Error updating product:",
-        error
-      );
+      console.error("Error updating product:", error);
 
       return NextResponse.json(
         { error: error.message },
         { status: 500 }
       );
+    }
+
+    // --------------------------------------------------
+    // Invalidate cached pages
+    // --------------------------------------------------
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/products/[id]", "page");
+    revalidatePath(`/admin/products/${id}`);
+    revalidatePath("/admin/inventory");
+
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/collections");
+    revalidatePath("/shop/[slug]", "page");
+    revalidatePath("/products/[slug]", "page");
+    revalidatePath(`/shop/${updatedProduct.slug}`);
+    revalidatePath(`/products/${updatedProduct.slug}`);
+
+    // If the slug changed, invalidate the old product URLs too.
+    if (previousSlug && previousSlug !== updatedProduct.slug) {
+      revalidatePath(`/shop/${previousSlug}`);
+      revalidatePath(`/products/${previousSlug}`);
     }
 
     return NextResponse.json({

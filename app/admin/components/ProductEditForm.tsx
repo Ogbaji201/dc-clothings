@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Category = {
@@ -64,6 +64,22 @@ export default function ProductEditForm({
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
+  // --------------------------------------------------
+  // Keep the form in sync when fresh server data
+  // arrives (e.g. after router.refresh()).
+  // --------------------------------------------------
+  useEffect(() => {
+    setName(product.name);
+    setSlug(product.slug);
+    setDescription(product.description ?? "");
+    setCategoryId(product.category_id ?? "");
+    setBasePrice(String(product.base_price));
+    setStockQuantity(String(product.stock_quantity));
+    setInventoryMode(product.inventory_mode);
+    setIsActive(product.is_active);
+    setIsFeatured(product.is_featured);
+  }, [product]);
+
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>
   ) {
@@ -89,9 +105,7 @@ export default function ProductEditForm({
     }
 
     if (!Number.isFinite(price) || price < 0) {
-      setError(
-        "Please enter a valid product price."
-      );
+      setError("Please enter a valid product price.");
       setSaving(false);
       return;
     }
@@ -100,9 +114,7 @@ export default function ProductEditForm({
       inventoryMode === "product" &&
       (!Number.isInteger(stock) || stock < 0)
     ) {
-      setError(
-        "Please enter a valid stock quantity."
-      );
+      setError("Please enter a valid stock quantity.");
       setSaving(false);
       return;
     }
@@ -139,16 +151,11 @@ export default function ProductEditForm({
         return;
       }
 
-      setSuccess(
-        "Product updated successfully."
-      );
+      setSuccess("Product updated successfully.");
 
       router.refresh();
     } catch (error) {
-      console.error(
-        "Product update error:",
-        error
-      );
+      console.error("Product update error:", error);
 
       setError(
         "Something went wrong while updating the product."
@@ -205,9 +212,7 @@ export default function ProductEditForm({
               required
             />
 
-            <small>
-              Used in the product URL.
-            </small>
+            <small>Used in the product URL.</small>
           </div>
 
           <div className="admin-form-field">
@@ -219,14 +224,10 @@ export default function ProductEditForm({
               id="product-category"
               value={categoryId}
               onChange={(event) =>
-                setCategoryId(
-                  event.target.value
-                )
+                setCategoryId(event.target.value)
               }
             >
-              <option value="">
-                Select category
-              </option>
+              <option value="">Select category</option>
 
               {categories.map((category) => (
                 <option
@@ -251,9 +252,7 @@ export default function ProductEditForm({
               step="0.01"
               value={basePrice}
               onChange={(event) =>
-                setBasePrice(
-                  event.target.value
-                )
+                setBasePrice(event.target.value)
               }
               required
             />
@@ -271,16 +270,10 @@ export default function ProductEditForm({
               step="1"
               value={stockQuantity}
               onChange={(event) =>
-                setStockQuantity(
-                  event.target.value
-                )
+                setStockQuantity(event.target.value)
               }
-              disabled={
-                inventoryMode === "variant"
-              }
-              required={
-                inventoryMode === "product"
-              }
+              disabled={inventoryMode === "variant"}
+              required={inventoryMode === "product"}
             />
 
             <small>
@@ -301,18 +294,12 @@ export default function ProductEditForm({
             rows={6}
             value={description}
             onChange={(event) =>
-              setDescription(
-                event.target.value
-              )
+              setDescription(event.target.value)
             }
             placeholder="Enter the product description..."
           />
         </div>
       </div>
-
-      {/* =========================================
-          INVENTORY MANAGEMENT
-          ========================================= */}
 
       <div className="admin-form-section">
         <div className="admin-form-section-heading">
@@ -325,7 +312,6 @@ export default function ProductEditForm({
         </div>
 
         <div className="admin-inventory-mode-grid">
-
           <label
             className={`admin-inventory-mode-card ${
               inventoryMode === "product"
@@ -337,22 +323,18 @@ export default function ProductEditForm({
               type="radio"
               name="inventory-mode"
               value="product"
-              checked={
-                inventoryMode === "product"
-              }
+              checked={inventoryMode === "product"}
               onChange={() =>
                 setInventoryMode("product")
               }
             />
 
             <span>
-              <strong>
-                Product Stock
-              </strong>
+              <strong>Product Stock</strong>
 
               <small>
-                Manage one total stock quantity
-                for the entire product.
+                Manage one total stock quantity for
+                the entire product.
               </small>
             </span>
           </label>
@@ -368,79 +350,62 @@ export default function ProductEditForm({
               type="radio"
               name="inventory-mode"
               value="variant"
-              checked={
-                inventoryMode === "variant"
-              }
+              checked={inventoryMode === "variant"}
               onChange={() =>
                 setInventoryMode("variant")
               }
             />
 
             <span>
-              <strong>
-                Variant Stock
-              </strong>
+              <strong>Variant Stock</strong>
 
               <small>
-                Manage stock separately for
-                each colour and size variant.
+                Manage stock separately for each
+                colour and size variant.
               </small>
             </span>
           </label>
-
         </div>
 
         {inventoryMode === "variant" && (
           <div className="admin-inventory-mode-notice">
-            <strong>
-              Variant stock is enabled.
-            </strong>
+            <strong>Variant stock is enabled.</strong>
 
             <p>
               Stock will be managed through the
               product variants below. The total
-              product stock will be calculated
-              from active variants.
+              product stock will be calculated from
+              active variants.
             </p>
           </div>
         )}
       </div>
-
-      {/* =========================================
-          CATALOGUE SETTINGS
-          ========================================= */}
 
       <div className="admin-form-section">
         <div className="admin-form-section-heading">
           <h2>Catalogue Settings</h2>
 
           <p>
-            Control how this product appears in
-            the catalogue.
+            Control how this product appears in the
+            catalogue.
           </p>
         </div>
 
         <div className="admin-toggle-grid">
-
           <label className="admin-toggle-card">
             <input
               type="checkbox"
               checked={isActive}
               onChange={(event) =>
-                setIsActive(
-                  event.target.checked
-                )
+                setIsActive(event.target.checked)
               }
             />
 
             <span>
-              <strong>
-                Active Product
-              </strong>
+              <strong>Active Product</strong>
 
               <small>
-                Product is available in the
-                catalogue.
+                Product is available in the catalogue.
               </small>
             </span>
           </label>
@@ -450,31 +415,24 @@ export default function ProductEditForm({
               type="checkbox"
               checked={isFeatured}
               onChange={(event) =>
-                setIsFeatured(
-                  event.target.checked
-                )
+                setIsFeatured(event.target.checked)
               }
             />
 
             <span>
-              <strong>
-                Featured Product
-              </strong>
+              <strong>Featured Product</strong>
 
               <small>
-                Product appears in featured
-                product sections.
+                Product appears in featured product
+                sections.
               </small>
             </span>
           </label>
-
         </div>
       </div>
 
       {error && (
-        <div className="admin-error-message">
-          {error}
-        </div>
+        <div className="admin-error-message">{error}</div>
       )}
 
       {success && (
@@ -489,9 +447,7 @@ export default function ProductEditForm({
           className="admin-save-status-button"
           disabled={saving}
         >
-          {saving
-            ? "Saving..."
-            : "Save Changes"}
+          {saving ? "Saving..." : "Save Changes"}
         </button>
       </div>
     </form>

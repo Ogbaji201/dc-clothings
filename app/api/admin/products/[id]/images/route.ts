@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -166,14 +167,10 @@ export async function POST(
 
     const isPrimary = imageList.length === 0;
 
-    if (isPrimary) {
-      await admin
-        .from("product_images")
-        .update({ is_primary: false })
-        .eq("product_id", id);
-    }
-
-    if (isPrimary) {
+    // Only clear existing primary flags when this upload is
+    // explicitly going to be primary (i.e. the first image).
+    // The duplicate block that used to sit here was removed.
+    if (isPrimary && imageList.length > 0) {
       await admin
         .from("product_images")
         .update({ is_primary: false })
@@ -222,6 +219,20 @@ export async function POST(
         { status: 500 }
       );
     }
+
+    // --------------------------------------------------
+    // Invalidate cached pages
+    // --------------------------------------------------
+
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/products/[id]", "page");
+    revalidatePath(`/admin/products/${id}`);
+    revalidatePath("/shop/[slug]", "page");
+    revalidatePath("/products/[slug]", "page");
+    revalidatePath("/shop");
+    revalidatePath("/collections");
+    revalidatePath("/");
 
     return NextResponse.json({
       success: true,

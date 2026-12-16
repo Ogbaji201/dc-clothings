@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -17,19 +18,14 @@ export async function PATCH(
 
     const supabase = await createClient();
 
-    // Make sure the person making the request is authenticated.
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (!user) {
       return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        {
-          status: 401,
-        }
+        { error: "Unauthorized" },
+        { status: 401 }
       );
     }
 
@@ -39,7 +35,6 @@ export async function PATCH(
       body.stock_quantity
     );
 
-    // Validate the stock value.
     if (
       !Number.isInteger(stockQuantity) ||
       stockQuantity < 0
@@ -49,15 +44,12 @@ export async function PATCH(
           error:
             "Stock quantity must be a whole number greater than or equal to 0.",
         },
-        {
-          status: 400,
-        }
+        { status: 400 }
       );
     }
 
     const adminSupabase = createAdminClient();
 
-    // Get the product and its inventory mode.
     const { data: product, error: productError } =
       await adminSupabase
         .from("products")
@@ -69,30 +61,21 @@ export async function PATCH(
 
     if (productError || !product) {
       return NextResponse.json(
-        {
-          error: "Product not found.",
-        },
-        {
-          status: 404,
-        }
+        { error: "Product not found." },
+        { status: 404 }
       );
     }
 
-    // Variant-managed products must have their stock
-    // controlled through product variants.
     if (product.inventory_mode === "variant") {
       return NextResponse.json(
         {
           error:
             "This product uses Variant Stock. Update stock through the product variants instead.",
         },
-        {
-          status: 400,
-        }
+        { status: 400 }
       );
     }
 
-    // Product-managed stock can be updated directly.
     const { data: updatedProduct, error: updateError } =
       await adminSupabase
         .from("products")
@@ -117,11 +100,23 @@ export async function PATCH(
           error:
             "Unable to update product stock.",
         },
-        {
-          status: 500,
-        }
+        { status: 500 }
       );
     }
+
+    // --------------------------------------------------
+    // Invalidate cached pages
+    // --------------------------------------------------
+
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/products/[id]", "page");
+    revalidatePath(`/admin/products/${id}`);
+    revalidatePath("/shop/[slug]", "page");
+    revalidatePath("/products/[slug]", "page");
+    revalidatePath("/shop");
+    revalidatePath("/collections");
+    revalidatePath("/");
 
     return NextResponse.json({
       success: true,
@@ -134,12 +129,8 @@ export async function PATCH(
     );
 
     return NextResponse.json(
-      {
-        error: "Something went wrong.",
-      },
-      {
-        status: 500,
-      }
+      { error: "Something went wrong." },
+      { status: 500 }
     );
   }
 }

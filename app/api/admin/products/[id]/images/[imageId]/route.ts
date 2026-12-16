@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -22,6 +23,17 @@ function getStoragePath(imageUrl: string) {
   return decodeURIComponent(
     imageUrl.substring(index + marker.length)
   );
+}
+
+function revalidateProductPages(productId: string) {
+  revalidatePath("/admin/products");
+  revalidatePath("/admin/products/[id]", "page");
+  revalidatePath(`/admin/products/${productId}`);
+  revalidatePath("/shop/[slug]", "page");
+  revalidatePath("/products/[slug]", "page");
+  revalidatePath("/shop");
+  revalidatePath("/collections");
+  revalidatePath("/");
 }
 
 /* =========================================
@@ -146,6 +158,12 @@ export async function PATCH(
         { status: 500 }
       );
     }
+
+    // -----------------------------------------
+    // 4. INVALIDATE CACHED PAGES
+    // -----------------------------------------
+
+    revalidateProductPages(id);
 
     return NextResponse.json({
       success: true,
@@ -340,6 +358,12 @@ export async function DELETE(
         }
       }
     }
+
+    // -----------------------------------------
+    // 6. INVALIDATE CACHED PAGES
+    // -----------------------------------------
+
+    revalidateProductPages(id);
 
     return NextResponse.json({
       success: true,

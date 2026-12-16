@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -16,12 +17,8 @@ export async function POST(request: NextRequest) {
 
     if (authError || !user) {
       return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        {
-          status: 401,
-        }
+        { error: "Unauthorized" },
+        { status: 401 }
       );
     }
 
@@ -46,12 +43,8 @@ export async function POST(request: NextRequest) {
     // --------------------------------------------------
     if (!name || !slug || !category_id) {
       return NextResponse.json(
-        {
-          error: "Product name, slug and category are required.",
-        },
-        {
-          status: 400,
-        }
+        { error: "Product name, slug and category are required." },
+        { status: 400 }
       );
     }
 
@@ -62,12 +55,8 @@ export async function POST(request: NextRequest) {
 
     if (!Number.isFinite(price) || price < 0) {
       return NextResponse.json(
-        {
-          error: "Please enter a valid product price.",
-        },
-        {
-          status: 400,
-        }
+        { error: "Please enter a valid product price." },
+        { status: 400 }
       );
     }
 
@@ -79,11 +68,10 @@ export async function POST(request: NextRequest) {
     if (!Number.isInteger(stock) || stock < 0) {
       return NextResponse.json(
         {
-          error: "Stock quantity must be a whole number of 0 or more.",
+          error:
+            "Stock quantity must be a whole number of 0 or more.",
         },
-        {
-          status: 400,
-        }
+        { status: 400 }
       );
     }
 
@@ -106,12 +94,8 @@ export async function POST(request: NextRequest) {
       console.error("Slug check error:", slugCheckError);
 
       return NextResponse.json(
-        {
-          error: "Unable to validate the product slug.",
-        },
-        {
-          status: 500,
-        }
+        { error: "Unable to validate the product slug." },
+        { status: 500 }
       );
     }
 
@@ -121,9 +105,7 @@ export async function POST(request: NextRequest) {
           error:
             "A product with this slug already exists. Please use a different slug.",
         },
-        {
-          status: 409,
-        }
+        { status: 409 }
       );
     }
 
@@ -141,23 +123,15 @@ export async function POST(request: NextRequest) {
       console.error("Category lookup error:", categoryError);
 
       return NextResponse.json(
-        {
-          error: "Unable to validate the selected category.",
-        },
-        {
-          status: 500,
-        }
+        { error: "Unable to validate the selected category." },
+        { status: 500 }
       );
     }
 
     if (!category) {
       return NextResponse.json(
-        {
-          error: "The selected category does not exist.",
-        },
-        {
-          status: 400,
-        }
+        { error: "The selected category does not exist." },
+        { status: 400 }
       );
     }
 
@@ -199,14 +173,27 @@ export async function POST(request: NextRequest) {
       console.error("Product creation error:", insertError);
 
       return NextResponse.json(
-        {
-          error: "Unable to create the product.",
-        },
-        {
-          status: 500,
-        }
+        { error: "Unable to create the product." },
+        { status: 500 }
       );
     }
+
+    // --------------------------------------------------
+    // 9b. Invalidate cached pages
+    // --------------------------------------------------
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/products/new");
+    revalidatePath("/admin/products/[id]", "page");
+    revalidatePath(`/admin/products/${product.id}`);
+    revalidatePath("/admin/inventory");
+
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath("/collections");
+    revalidatePath("/shop/[slug]", "page");
+    revalidatePath("/products/[slug]", "page");
+    revalidatePath(`/shop/${product.slug}`);
+    revalidatePath(`/products/${product.slug}`);
 
     // --------------------------------------------------
     // 10. Return the newly created product
@@ -216,20 +203,20 @@ export async function POST(request: NextRequest) {
         message: "Product created successfully.",
         product,
       },
-      {
-        status: 201,
-      }
+      { status: 201 }
     );
   } catch (error) {
-    console.error("Unexpected product creation error:", error);
+    console.error(
+      "Unexpected product creation error:",
+      error
+    );
 
     return NextResponse.json(
       {
-        error: "An unexpected error occurred while creating the product.",
+        error:
+          "An unexpected error occurred while creating the product.",
       },
-      {
-        status: 500,
-      }
+      { status: 500 }
     );
   }
-}   
+}

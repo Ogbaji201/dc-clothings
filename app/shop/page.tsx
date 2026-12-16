@@ -1,9 +1,15 @@
+import { unstable_noStore as noStore } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import Header from "../components/Header";
 import StandardProductGrid from "../components/StandardProductGrid";
 import Footer from "../components/Footer";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function ShopPage() {
+  noStore();
+
   const supabase = await createClient();
 
   const {

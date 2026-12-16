@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -31,12 +32,8 @@ export async function POST(
 
     if (authError || !user) {
       return NextResponse.json(
-        {
-          error: "Unauthorized",
-        },
-        {
-          status: 401,
-        }
+        { error: "Unauthorized" },
+        { status: 401 }
       );
     }
 
@@ -48,12 +45,8 @@ export async function POST(
 
     if (!productId) {
       return NextResponse.json(
-        {
-          error: "Product ID is required.",
-        },
-        {
-          status: 400,
-        }
+        { error: "Product ID is required." },
+        { status: 400 }
       );
     }
 
@@ -67,12 +60,8 @@ export async function POST(
 
     if (!Array.isArray(variants) || variants.length === 0) {
       return NextResponse.json(
-        {
-          error: "At least one variant is required.",
-        },
-        {
-          status: 400,
-        }
+        { error: "At least one variant is required." },
+        { status: 400 }
       );
     }
 
@@ -93,9 +82,7 @@ export async function POST(
             error:
               "Each variant must have a valid colour and size.",
           },
-          {
-            status: 400,
-          }
+          { status: 400 }
         );
       }
     }
@@ -124,23 +111,15 @@ export async function POST(
       );
 
       return NextResponse.json(
-        {
-          error: "Unable to find the product.",
-        },
-        {
-          status: 500,
-        }
+        { error: "Unable to find the product." },
+        { status: 500 }
       );
     }
 
     if (!product) {
       return NextResponse.json(
-        {
-          error: "Product not found.",
-        },
-        {
-          status: 404,
-        }
+        { error: "Product not found." },
+        { status: 404 }
       );
     }
 
@@ -155,7 +134,6 @@ export async function POST(
       })
     );
 
-    // Remove duplicates inside the request itself
     const uniqueRequestedVariants =
       Array.from(
         new Map(
@@ -187,9 +165,7 @@ export async function POST(
           error:
             "Unable to check the product's existing variants.",
         },
-        {
-          status: 500,
-        }
+        { status: 500 }
       );
     }
 
@@ -222,9 +198,7 @@ export async function POST(
           error:
             "All selected variants already exist for this product.",
         },
-        {
-          status: 409,
-        }
+        { status: 409 }
       );
     }
 
@@ -253,8 +227,7 @@ export async function POST(
     } = await admin
       .from("product_variants")
       .insert(records)
-      .select(
-        `
+      .select(`
         id,
         product_id,
         size,
@@ -262,8 +235,7 @@ export async function POST(
         price,
         stock_quantity,
         is_active
-        `
-      );
+      `);
 
     if (insertError) {
       console.error(
@@ -276,14 +248,26 @@ export async function POST(
           error:
             "Unable to create the product variants.",
         },
-        {
-          status: 500,
-        }
+        { status: 500 }
       );
     }
 
     // --------------------------------------------------
-    // 13. Return result
+    // 13. Invalidate cached pages
+    // --------------------------------------------------
+
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/products/[id]", "page");
+    revalidatePath(`/admin/products/${productId}`);
+    revalidatePath("/shop/[slug]", "page");
+    revalidatePath("/products/[slug]", "page");
+    revalidatePath("/shop");
+    revalidatePath("/collections");
+    revalidatePath("/");
+
+    // --------------------------------------------------
+    // 14. Return result
     // --------------------------------------------------
 
     return NextResponse.json(
@@ -294,9 +278,7 @@ export async function POST(
         } created successfully.`,
         variants: createdVariants,
       },
-      {
-        status: 201,
-      }
+      { status: 201 }
     );
   } catch (error) {
     console.error(
@@ -309,9 +291,7 @@ export async function POST(
         error:
           "An unexpected error occurred while creating variants.",
       },
-      {
-        status: 500,
-      }
+      { status: 500 }
     );
   }
 }

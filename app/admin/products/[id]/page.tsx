@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { unstable_noStore as noStore } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import ProductEditForm from "../../components/ProductEditForm";
 import ProductVariants from "../../components/ProductVariants";
 import ProductImages from "../../components/ProductImages";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type ProductPageProps = {
   params: Promise<{
@@ -14,6 +18,8 @@ type ProductPageProps = {
 export default async function AdminProductDetailsPage({
   params,
 }: ProductPageProps) {
+  noStore();
+
   const { id } = await params;
 
   const supabase = createAdminClient();
@@ -76,10 +82,7 @@ export default async function AdminProductDetailsPage({
   ]);
 
   if (productError) {
-    console.error(
-      "Error loading product:",
-      productError
-    );
+    console.error("Error loading product:", productError);
   }
 
   if (categoriesError) {

@@ -1,8 +1,12 @@
 import { notFound } from "next/navigation";
+import { unstable_noStore as noStore } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import Header from "../../components/Header";
 import ProductDetail from "../../components/ProductDetail";
 import Footer from "../../components/Footer";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type ProductPageProps = {
   params: Promise<{
@@ -13,6 +17,8 @@ type ProductPageProps = {
 export default async function ProductPage({
   params,
 }: ProductPageProps) {
+  noStore();
+
   const { slug } = await params;
 
   const supabase = await createClient();
@@ -59,7 +65,6 @@ export default async function ProductPage({
       <Header />
 
       <main className="product-page">
-
         <div className="product-breadcrumb">
           <a href="/">Home</a>
           <span>/</span>
@@ -69,7 +74,6 @@ export default async function ProductPage({
         </div>
 
         <ProductDetail product={product} />
-
       </main>
 
       <Footer />

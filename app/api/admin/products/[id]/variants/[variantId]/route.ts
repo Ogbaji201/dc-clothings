@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -237,6 +238,20 @@ export async function PATCH(
         );
       }
 
+      // --------------------------------------------------
+      // Invalidate cached pages
+      // --------------------------------------------------
+
+      revalidatePath("/admin/inventory");
+      revalidatePath("/admin/products");
+      revalidatePath("/admin/products/[id]", "page");
+      revalidatePath(`/admin/products/${id}`);
+      revalidatePath("/shop/[slug]", "page");
+      revalidatePath("/products/[slug]", "page");
+      revalidatePath("/shop");
+      revalidatePath("/collections");
+      revalidatePath("/");
+
       return NextResponse.json({
         success: true,
         variant: updatedVariant,
@@ -247,9 +262,16 @@ export async function PATCH(
     // ---------------------------------------------
     // Product Stock mode
     // ---------------------------------------------
-    // Do not touch products.stock_quantity.
-    // It remains controlled directly from the
-    // Product Stock field.
+
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/products");
+    revalidatePath("/admin/products/[id]", "page");
+    revalidatePath(`/admin/products/${id}`);
+    revalidatePath("/shop/[slug]", "page");
+    revalidatePath("/products/[slug]", "page");
+    revalidatePath("/shop");
+    revalidatePath("/collections");
+    revalidatePath("/");
 
     return NextResponse.json({
       success: true,
